@@ -1,15 +1,28 @@
 ---
 interface Props {
   title?: string;
-  tilt?: 'left' | 'right' | 'none';
+  tilt?: 'left' | 'right' | 'none' | 'custom';
   class?: string;
   as?: 'div' | 'aside' | 'figure' | 'li' | 'article';
+  // with tilt="custom": rotation in degrees, and where each tape strip sits
+  angle?: number;
+  tapes?: { left: number; leftTurn: number; right: number; rightTurn: number };
 }
 
-const { title, tilt = 'right', class: className, as: Tag = 'div' } = Astro.props;
+const { title, tilt = 'right', class: className, as: Tag = 'div', angle = 0, tapes } = Astro.props;
+const style =
+  tilt === 'custom'
+    ? [
+        `--tilt: ${angle}deg`,
+        tapes && `--tape-a-x: ${tapes.left}px; --tape-a-r: ${tapes.leftTurn}deg`,
+        tapes && `--tape-b-x: ${tapes.right}px; --tape-b-r: ${tapes.rightTurn}deg`,
+      ]
+        .filter(Boolean)
+        .join('; ')
+    : undefined;
 ---
 
-<Tag class:list={['slip', `slip--${tilt}`, className]}>
+<Tag class:list={['slip', `slip--${tilt}`, className]} style={style}>
   {title && <h3 class="slip-title">{title}</h3>}
   <slot />
 </Tag>
@@ -42,6 +55,10 @@ const { title, tilt = 'right', class: className, as: Tag = 'div' } = Astro.props
     transform: rotate(-0.9deg);
   }
 
+  .slip--custom {
+    transform: rotate(var(--tilt, 0deg));
+  }
+
   .slip::before,
   .slip::after {
     content: '';
@@ -54,13 +71,13 @@ const { title, tilt = 'right', class: className, as: Tag = 'div' } = Astro.props
   }
 
   .slip::before {
-    left: -18px;
-    transform: rotate(-14deg);
+    left: var(--tape-a-x, -18px);
+    transform: rotate(var(--tape-a-r, -14deg));
   }
 
   .slip::after {
-    right: -18px;
-    transform: rotate(12deg);
+    right: var(--tape-b-x, -18px);
+    transform: rotate(var(--tape-b-r, 12deg));
   }
 
   .slip-title {
@@ -73,16 +90,17 @@ const { title, tilt = 'right', class: className, as: Tag = 'div' } = Astro.props
 
   @media (max-width: 720px) {
     .slip--right,
-    .slip--left {
+    .slip--left,
+    .slip--custom {
       transform: none;
     }
 
     .slip::before {
-      left: -8px;
+      left: max(-8px, var(--tape-a-x, -8px));
     }
 
     .slip::after {
-      right: -8px;
+      right: max(-8px, var(--tape-b-x, -8px));
     }
   }
 </style>

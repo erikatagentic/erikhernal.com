@@ -1,5 +1,6 @@
 ---
 import Slip from './Slip.astro';
+import { formatDateTimeUTC } from '../lib/dates';
 
 interface Props {
   receipt: {
@@ -35,15 +36,7 @@ const copyCheck = [
   count(receipt.lint.exclamations, 'exclamation mark', 'exclamation marks'),
   count(receipt.lint.questions, 'question', 'questions'),
 ].join(', ');
-const probed = new Date(check.probed_at);
-const probedText = Number.isNaN(probed.getTime())
-  ? check.probed_at
-  : `${probed.toLocaleDateString('en-US', {
-      timeZone: 'UTC',
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    })}, ${probed.toISOString().slice(11, 16)} UTC`;
+const probedText = formatDateTimeUTC(check.probed_at);
 ---
 
 <Slip title={`Receipt, email ${receipt.position}`} tilt={tilt} class="receipt">

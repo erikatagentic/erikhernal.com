@@ -10,7 +10,25 @@ const { was, now, label, size = 'lg' } = Astro.props;
 ---
 
 <p class:list={['struck', `struck--${size}`]}>
-  <s class="was"><span class="sr-only">First reported as </span>{was}</s>
+  <s class="was"
+    ><span class="sr-only">First reported as </span>{was}<svg
+      class="strike"
+      viewBox="0 0 100 20"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+      ><path
+        class="ink ink-hair"
+        d="M0.8 14.2 C 9 13.1, 17.5 12.9, 27 12.1 C 39 11.2, 47.5 10.6, 58 9.4 C 70 8.1, 84 7.4, 99.3 5.6"
+      ></path><path
+        class="ink ink-body"
+        d="M5.5 13.4 C 15 12.6, 24 12.2, 34 11.5 C 45 10.7, 55 9.8, 66 8.7 C 76 7.8, 85 7.3, 93.5 6.4"
+      ></path><path
+        class="ink ink-press"
+        d="M10 12.9 C 18 12.3, 26 12, 35 11.3 C 42 10.8, 48 10.4, 54 9.8"
+      ></path></svg
+    ></s
+  >
   <span class="now"><span class="sr-only">, corrected to </span>{now}</span>
   <span class="lbl">{label}</span>
 </p>
@@ -34,26 +52,60 @@ const { was, now, label, size = 'lg' } = Astro.props;
     white-space: nowrap;
   }
 
-  .was::after {
-    content: '';
+  /* the pen stroke: three overlapping passes so the line tapers at both ends
+     and pools a little where the pen pressed hardest, like ballpoint ink */
+  .strike {
     position: absolute;
-    left: -6px;
-    right: -6px;
-    top: 52%;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--ink);
-    transform-origin: left center;
-    transform: rotate(-8deg) scaleX(1);
+    left: -0.1em;
+    top: 30%;
+    width: calc(100% + 0.2em);
+    height: 0.42em;
+    overflow: visible;
+    pointer-events: none;
   }
 
-  :global(html.strike-anim) .was::after {
-    transform: rotate(-8deg) scaleX(0);
+  .ink {
+    fill: none;
+    stroke: var(--ink);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    /* the stroke keeps its width in screen pixels, so the dash is measured in
+       pixels too: 1200px is longer than any figure this line will cross */
+    stroke-dasharray: 1200px 1200px;
+    stroke-dashoffset: 0;
   }
 
-  :global(html.strike-anim) .struck:global(.is-drawn) .was::after {
-    transform: rotate(-8deg) scaleX(1);
-    transition: transform 450ms var(--ease-out-expo);
+  .ink-hair {
+    stroke-width: 1.4px;
+    opacity: 0.85;
+  }
+
+  .ink-body {
+    stroke-width: 3.2px;
+    opacity: 0.92;
+  }
+
+  .ink-press {
+    stroke-width: 4.4px;
+    opacity: 0.55;
+  }
+
+  :global(html.strike-anim) .ink {
+    stroke-dashoffset: 1200px;
+  }
+
+  :global(html.strike-anim) .struck:global(.is-drawn) .ink {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 450ms var(--ease-out-expo);
+  }
+
+  :global(html.strike-anim) .struck:global(.is-drawn) .ink-body {
+    transition-delay: 30ms;
+  }
+
+  :global(html.strike-anim) .struck:global(.is-drawn) .ink-press {
+    transition-delay: 50ms;
   }
 
   .now {
@@ -78,19 +130,16 @@ const { was, now, label, size = 'lg' } = Astro.props;
     font-size: 24px;
   }
 
-  .struck--sm .was::after {
-    left: -3px;
-    right: -3px;
-    height: 3px;
-    transform: rotate(-6deg) scaleX(1);
+  .struck--sm .ink-hair {
+    stroke-width: 1px;
   }
 
-  :global(html.strike-anim) .struck--sm .was::after {
-    transform: rotate(-6deg) scaleX(0);
+  .struck--sm .ink-body {
+    stroke-width: 2px;
   }
 
-  :global(html.strike-anim) .struck--sm:global(.is-drawn) .was::after {
-    transform: rotate(-6deg) scaleX(1);
+  .struck--sm .ink-press {
+    stroke-width: 2.6px;
   }
 
   .struck--sm .now {
@@ -106,15 +155,10 @@ const { was, now, label, size = 'lg' } = Astro.props;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :global(html) .was::after,
-    :global(html.strike-anim) .was::after {
-      transform: rotate(-8deg) scaleX(1);
+    :global(html) .ink,
+    :global(html.strike-anim) .ink {
+      stroke-dashoffset: 0;
       transition: none;
-    }
-
-    :global(html) .struck--sm .was::after,
-    :global(html.strike-anim) .struck--sm .was::after {
-      transform: rotate(-6deg) scaleX(1);
     }
   }
 

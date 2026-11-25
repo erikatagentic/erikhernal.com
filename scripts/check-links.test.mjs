@@ -6,6 +6,8 @@ import {
   judgeStatus,
   resolveInternal,
   extractHrefs,
+  extractSrcs,
+  findTarget,
 } from './check-links.mjs';
 
 test('classifies hrefs', () => {
@@ -13,7 +15,7 @@ test('classifies hrefs', () => {
   assert.equal(classifyHref('#main'), 'internal');
   assert.equal(classifyHref('https://example.com/'), 'external');
   assert.equal(classifyHref('mailto:erik@erikhernal.com?subject=Hi'), 'mailto');
-  assert.equal(classifyHref('tel:5555555555'), 'other');
+  assert.equal(classifyHref('tel:call-me'), 'other');
 });
 
 test('extracts hrefs and decodes entities', () => {
@@ -76,4 +78,26 @@ test('LinkedIn 999 and 429 are skipped as a bot wall, other hosts are not', () =
   assert.equal(judgeStatus('https://linkedin.com/in/erikhernal/', 404), 'fail');
   assert.equal(judgeStatus('https://example.com/', 999), 'fail');
   assert.equal(judgeStatus('https://notlinkedin.com/', 999), 'fail');
+});
+
+test('internal paths resolve only to real files', () => {
+  const files = new Set(['index.html', 'work/a/index.html', 'built.html', 'images/x.jpg']);
+  const isFile = (f) => files.has(f);
+  assert.equal(findTarget('work/a/index.html', isFile), 'work/a/index.html');
+  assert.equal(findTarget('work/a', isFile), 'work/a/index.html');
+  assert.equal(findTarget('built', isFile), 'built.html');
+  assert.equal(findTarget('images/x.jpg', isFile), 'images/x.jpg');
+});
+
+test('a folder without an index.html is not a target', () => {
+  const isFile = (f) => f === 'images/x.jpg';
+  assert.equal(findTarget('images', isFile), null);
+  assert.equal(findTarget('images/index.html', isFile), null);
+});
+
+test('img and script src attributes are checked, and a missing image fails', () => {
+  const html = '<img src="/images/missing.jpg" alt=""><script type="module" src="/_astro/a.js"></script><a href="/">x</a>';
+  assert.deepEqual(extractSrcs(html), ['/images/missing.jpg', '/_astro/a.js']);
+  const { file } = resolveInternal(extractSrcs(html)[0], '/work/a/index.html');
+  assert.equal(findTarget(file, () => false), null);
 });

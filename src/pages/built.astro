@@ -4,26 +4,20 @@ import Receipt from '../components/Receipt.astro';
 import Slip from '../components/Slip.astro';
 import receipts from '../data/receipts.json';
 import clay from '../data/clay-snapshot.json';
+import { formatDate, formatDateTimeUTC } from '../lib/dates';
+import { BUILT_PAGE } from '../lib/pages';
 
 const firstReceipt = receipts[0];
 const nf = new Intl.NumberFormat('en-US');
-const day = (iso: string, withYear = true) =>
-  new Date(iso).toLocaleDateString('en-US', {
-    timeZone: 'UTC',
-    month: 'short',
-    day: 'numeric',
-    ...(withYear ? { year: 'numeric' } : {}),
-  });
-const snapshot = new Date(clay.snapshot_at);
-const snapshotText = `${day(clay.snapshot_at)}, ${snapshot.toISOString().slice(11, 16)} UTC`;
+const snapshotText = formatDateTimeUTC(clay.snapshot_at);
 
 const stats = [
-  { value: nf.format(clay.tables.since), label: `tables built since ${day(clay.since)}` },
+  { value: nf.format(clay.tables.since), label: `tables built since ${formatDate(clay.since)}` },
   { value: nf.format(clay.audiences.alphaforge), label: 'cohort audiences' },
   { value: nf.format(clay.audiences.company_records_total), label: 'company records live' },
   {
     value: nf.format(Math.round(clay.credits_balance)),
-    label: `credits left on ${day(clay.snapshot_at)}`,
+    label: `credits left on ${formatDate(clay.snapshot_at)}`,
   },
 ];
 ---
@@ -31,7 +25,7 @@ const stats = [
 <Notebook
   title="How this notebook is made | Erik Hernal"
   description="How Erik Hernal's portfolio was built, where its numbers come from, and what the receipts on each case page check."
-  page={6}
+  page={BUILT_PAGE}
 >
   <article class="built">
     <h1 class="built-title">How this notebook is made</h1>
@@ -88,7 +82,7 @@ const stats = [
           {
             clay.tables.named.map((t) => (
               <li>
-                <time datetime={t.createdAt}>{day(t.createdAt, false)}</time>
+                <time datetime={t.createdAt}>{formatDate(t.createdAt, { year: false })}</time>
                 <span>{t.name}</span>
               </li>
             ))

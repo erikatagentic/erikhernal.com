@@ -1,6 +1,14 @@
 // Link check over the built site: every internal link resolves in dist,
 // every outside link answers, and every mailto goes to the public address.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+
+const isFileIn = (dir) => (rel) => {
+  try {
+    return statSync(join(dir, rel)).isFile();
+  } catch {
+    return false;
+  }
+};
 import { join, relative, dirname, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,6 +32,16 @@ export function extractHrefs(html) {
   const re = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
   let m;
   while ((m = re.exec(html))) out.push(decodeEntities(m[1] ?? m[2] ?? m[3] ?? ''));
+  return out;
+}
+
+// src attributes of img, script and source tags (link tags carry href, read above).
+export function extractSrcs(html) {
+  const out = [];
+  for (const tag of html.match(/<(?:img|script|source)\b[^>]*>/gi) ?? []) {
+    const m = tag.match(/\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    if (m) out.push(decodeEntities(m[1] ?? m[2] ?? m[3] ?? ''));
+  }
   return out;
 }
 
@@ -78,6 +96,18 @@ export function resolveInternal(href, pagePath) {
   else target = posix.normalize(posix.join(pageDir, pathPart));
   if (target.endsWith('/')) target += 'index.html';
   return { file: target.replace(/^\//, ''), fragment: decodeURIComponent(fragment) };
+}
+
+// Pure: the dist files an internal path may resolve to, in order.
+export function candidates(file) {
+  if (file === '' || file.endsWith('/index.html')) return [file || 'index.html'];
+  return [file, `${file}/index.html`, `${file}.html`];
+}
+
+// Pure, given an isFile test: the first candidate that is a real file, or null.
+// A folder with no index.html never counts as a target.
+export function findTarget(file, isFile) {
+  return candidates(file).find((c) => isFile(c)) ?? null;
 }
 
 function walkHtml(dir) {
@@ -135,7 +165,8 @@ async function main() {
 
   for (const page of pages) {
     const pagePath = '/' + relative(DIST, page).split('\\').join('/');
-    for (const href of extractHrefs(readFileSync(page, 'utf8'))) {
+    const html = readFileSync(page, 'utf8');
+    for (const href of [...extractHrefs(html), ...extractSrcs(html)]) {
       const kind = classifyHref(href);
       if (kind === 'mailto') {
         const r = checkMailto(href);
@@ -143,9 +174,10 @@ async function main() {
         lines.push(`${r.ok ? 'ok  ' : 'FAIL'}  ${pagePath}  ${href}${r.ok ? '' : `  (${r.reason})`}`);
       } else if (kind === 'internal') {
         const { file, fragment } = resolveInternal(href, pagePath);
+        const target = findTarget(file, isFileIn(DIST));
         let reason = '';
-        if (!existsSync(join(DIST, file))) reason = 'missing in dist';
-        else if (fragment && file.endsWith('.html') && !idsFor(file).has(fragment)) reason = `no id "${fragment}"`;
+        if (!target) reason = 'no such file in dist';
+        else if (fragment && target.endsWith('.html') && !idsFor(target).has(fragment)) reason = `no id "${fragment}"`;
         if (reason) failures += 1;
         lines.push(`${reason ? 'FAIL' : 'ok  '}  ${pagePath}  ${href}${reason ? `  (${reason})` : ''}`);
       } else if (kind === 'external') {

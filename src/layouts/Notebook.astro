@@ -12,11 +12,11 @@ interface Props {
 
 const { title, description, page } = Astro.props;
 const indexLinks = [
-  { href: '/#entries', label: 'Entries', wide: false },
-  { href: '/#record', label: 'Record', wide: false },
-  { href: '/#clients', label: 'Clients', wide: true },
-  { href: '/erik-hernal-resume.pdf', label: 'Resume', wide: false },
-  { href: '/#contact', label: 'Contact', wide: true },
+  { href: '/#entries', label: 'Entries' },
+  { href: '/#record', label: 'Record' },
+  { href: '/#clients', label: 'Clients' },
+  { href: '/erik-hernal-resume.pdf', label: 'Resume' },
+  { href: '/#contact', label: 'Contact' },
 ];
 ---
 
@@ -55,14 +55,7 @@ const indexLinks = [
         <div>Page<b>{page}</b></div>
       </header>
       <nav class="index" aria-label="Notebook index">
-        <a class="index-name" href="/">Erik Hernal</a>
-        {
-          indexLinks.map((link) => (
-            <a class:list={{ 'index-wide': link.wide }} href={link.href}>
-              {link.label}
-            </a>
-          ))
-        }
+        {indexLinks.map((link) => <a href={link.href}>{link.label}</a>)}
       </nav>
       <main id="main" tabindex="-1">
         <slot />

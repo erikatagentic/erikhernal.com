@@ -13,9 +13,9 @@ pnpm install            # install dependencies
 pnpm dev                # local dev server
 pnpm exec astro build   # build the site into dist/
 pnpm preview            # serve the built site
-pnpm test               # unit tests for the three check scripts
-pnpm lint:copy          # copy rules over every page, component and content file
-pnpm check:private      # make sure nothing private ships
+pnpm test               # unit tests for the check scripts and helpers
+pnpm lint:copy          # copy rules over the built pages and the content files (needs a build)
+pnpm check:private      # make sure nothing private ships (needs pdftotext from poppler)
 pnpm check:links        # every link in dist/ resolves (needs a build and network)
 ```
 
@@ -28,13 +28,17 @@ pnpm check:links        # every link in dist/ resolves (needs a build and networ
 
 ## Copy rules
 
-Every visible string follows these, and `pnpm lint:copy` fails the build when one slips:
+Every visible string follows these. `pnpm lint:copy` reads the text of every built page in `dist/`, including alt text and the meta description, plus the markdown in `src/content/`, and fails when one slips. The quoted file excerpts taped into the case pages are shown exactly as the files read, so the lint skips those blocks.
 
 - No em or en dashes.
 - No exclamation marks.
 - Contractions and plain words.
 - None of the words in `scripts/banned-words.json`.
 - Don't invent claims, numbers, clients or quotes. Every figure on a case page comes from a file.
+
+## The private check
+
+`pnpm check:private` scans every file git tracks or would add, the built site in `dist/`, and the text of every PDF. It fails on phone numbers, any email address other than the public one, private hosts and addresses, hook URLs, key and secret names, and secret keys. It skips only the lockfile, images, fonts and its own files. If it can't read a PDF it fails rather than skipping it.
 
 ## Deploys
 

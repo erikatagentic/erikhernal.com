@@ -1,5 +1,6 @@
 ---
 import Struck from './Struck.astro';
+import { formatDate, isoDay } from '../lib/dates';
 
 interface Props {
   slug: string;
@@ -13,30 +14,25 @@ interface Props {
 }
 
 const { slug, page, date, title, struck, one_line, fast, variant = 'lead' } = Astro.props;
-const longDate = date.toLocaleDateString('en-US', {
-  timeZone: 'UTC',
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-});
-const isoDate = date.toISOString().slice(0, 10);
-const entryNo = String(page).padStart(2, '0');
+const longDate = formatDate(date);
+const isoDate = isoDay(date);
 const href = `/work/${slug}/`;
 const hasAside = Astro.slots.has('aside');
 ---
 
 {
-  variant === 'lead' ? (
+  variant === 'lead' && (
     <article class:list={['entry', { 'entry--aside': hasAside }]} data-entry>
-      <p class="date">
-        <span class="entry-no">Entry {entryNo}</span>
-        <time datetime={isoDate}>{longDate}</time>
-        <span class="pg">p. {page}</span>
-      </p>
       <div class="entry-main">
         <h2 class="entry-title">
-          <a href={href} data-slug={slug}>{title}</a>
+          <a href={href} data-slug={slug}>
+            {title}
+          </a>
         </h2>
+        <p class="date">
+          <time datetime={isoDate}>{longDate}</time>
+          <span class="pg">p. {page}</span>
+        </p>
         <Struck was={struck.was} now={struck.now} label={struck.label} />
         <p class="entry-line">{one_line}</p>
         {!hasAside && <p class="fast">fast version: {fast}</p>}
@@ -48,19 +44,37 @@ const hasAside = Astro.slots.has('aside');
         </div>
       )}
     </article>
-  ) : (
-    <article class:list={['entry-mini', { 'entry-next': variant === 'next' }]} data-entry>
-      <p class="entry-mini-label">
-        <span class="entry-no">Entry {entryNo}</span>
+  )
+}
+{
+  variant === 'mini' && (
+    <article class="entry-mini" data-entry>
+      <h2 class="entry-mini-title">
+        <a href={href} data-slug={slug}>
+          {title}
+        </a>
+      </h2>
+      <p class="entry-mini-date">
         <time datetime={isoDate}>{longDate}</time>
         <span class="pg">p. {page}</span>
       </p>
+      <Struck was={struck.was} now={struck.now} label={struck.label} size="sm" />
+      <p class="entry-mini-line">{one_line}</p>
+      <p class="fast fast--sm">fast version: {fast}</p>
+    </article>
+  )
+}
+{
+  variant === 'next' && (
+    <article class="entry-mini entry-next" data-entry>
       <h2 class="entry-mini-title">
-        <a href={href} data-slug={slug}>{title}</a>
+        <span class="next-lead">Next:</span>{' '}
+        <a href={href} data-slug={slug}>
+          {title}
+        </a>{' '}
+        <span class="pg">p. {page}</span>
       </h2>
       <Struck was={struck.was} now={struck.now} label={struck.label} size="sm" />
-      {variant === 'mini' && <p class="entry-mini-line">{one_line}</p>}
-      {variant === 'mini' && <p class="fast fast--sm">fast version: {fast}</p>}
     </article>
   )
 }
@@ -74,12 +88,14 @@ const hasAside = Astro.slots.has('aside');
 
   .entry--aside {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-columns: minmax(0, 1fr) 312px;
     gap: 48px;
     align-items: start;
   }
 
+  /* the date is a note in the left margin, level with the title */
   .entry .date {
+    top: 6px;
     margin: 0;
   }
 
@@ -117,32 +133,26 @@ const hasAside = Astro.slots.has('aside');
     min-width: 0;
   }
 
-  .entry-mini-label {
+  .entry-mini-title {
     margin: 0;
+    font: 420 23px/1.2 var(--serif);
+    letter-spacing: -0.02em;
+  }
+
+  .entry-mini-date {
+    margin: 8px 0 0;
     font: 500 12px/1.4 var(--narrow);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-soft);
   }
 
-  .entry-mini-label .entry-no {
-    display: block;
-    font-weight: 700;
-    color: var(--ink);
-  }
-
-  .entry-mini-label .pg {
+  .entry-mini .pg {
     margin-left: 8px;
     font: 400 22px/1 var(--pen);
     letter-spacing: 0;
     text-transform: none;
     color: var(--red);
-  }
-
-  .entry-mini-title {
-    margin: 10px 0 0;
-    font: 420 23px/1.2 var(--serif);
-    letter-spacing: -0.02em;
   }
 
   .entry-mini-line {
@@ -153,8 +163,20 @@ const hasAside = Astro.slots.has('aside');
   }
 
   .entry-next .entry-mini-title {
-    max-width: 30ch;
+    max-width: 36ch;
     font-size: 28px;
+  }
+
+  .entry-next .entry-mini-title .pg {
+    font-size: 26px;
+    white-space: nowrap;
+  }
+
+  .next-lead {
+    font: 700 15px/1 var(--narrow);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    vertical-align: 0.3em;
   }
 
   .fast--sm {
@@ -170,6 +192,10 @@ const hasAside = Astro.slots.has('aside');
     .entry--aside {
       grid-template-columns: minmax(0, 1fr);
       gap: 28px;
+    }
+
+    .entry .date {
+      margin-top: 8px;
     }
 
     .entry-aside {
