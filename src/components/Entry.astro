@@ -1,0 +1,143 @@
+---
+import Struck from './Struck.astro';
+
+interface Props {
+  slug: string;
+  page: number;
+  date: Date;
+  title: string;
+  struck: { was: string; now: string; label: string };
+  one_line: string;
+  fast: string;
+  variant?: 'lead' | 'mini';
+}
+
+const { slug, page, date, title, struck, one_line, fast, variant = 'lead' } = Astro.props;
+const fmt = (d: Date, opts: Intl.DateTimeFormatOptions) =>
+  d.toLocaleDateString('en-US', { timeZone: 'UTC', ...opts });
+const longDate = fmt(date, { month: 'short', day: 'numeric', year: 'numeric' });
+const shortDate = fmt(date, { month: 'short', day: 'numeric' });
+const href = `/work/${slug}/`;
+const hasAside = Astro.slots.has('aside');
+---
+
+{
+  variant === 'lead' ? (
+    <article class:list={['entry', { 'entry--aside': hasAside }]} data-entry>
+      <div class="date">
+        <time datetime={date.toISOString().slice(0, 10)}>{longDate}</time>
+        <span class="pg">p. {page}</span>
+      </div>
+      <div class="entry-main">
+        <h2 class="entry-title">
+          <a href={href} data-slug={slug}>{title}</a>
+        </h2>
+        <Struck was={struck.was} now={struck.now} label={struck.label} />
+        <p class="entry-line">{one_line}</p>
+        {!hasAside && <p class="fast">fast version: {fast}</p>}
+      </div>
+      {hasAside && (
+        <div class="entry-aside">
+          <slot name="aside" />
+          <p class="fast">fast version: {fast}</p>
+        </div>
+      )}
+    </article>
+  ) : (
+    <article class="entry-mini" data-entry>
+      <p class="entry-mini-date label">
+        <time datetime={date.toISOString().slice(0, 10)}>{shortDate}</time> · p. {page}
+      </p>
+      <h2 class="entry-mini-title">
+        <a href={href} data-slug={slug}>{title}</a>
+      </h2>
+      <Struck was={struck.was} now={struck.now} label={struck.label} size="sm" />
+      <p class="entry-mini-line">{one_line}</p>
+      <p class="fast fast--sm">fast version: {fast}</p>
+    </article>
+  )
+}
+
+<style>
+  .entry {
+    position: relative;
+    margin-top: 96px;
+    scroll-margin-top: var(--g);
+  }
+
+  .entry--aside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 48px;
+    align-items: start;
+  }
+
+  .entry-main {
+    min-width: 0;
+  }
+
+  .entry-title {
+    max-width: 22ch;
+  }
+
+  .entry-title a,
+  .entry-mini-title a {
+    text-decoration: none;
+  }
+
+  .entry-title a:hover,
+  .entry-mini-title a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--red);
+  }
+
+  .entry-line {
+    max-width: 58ch;
+  }
+
+  .entry-aside {
+    min-width: 0;
+    padding-top: 8px;
+  }
+
+  .entry-mini {
+    min-width: 0;
+  }
+
+  .entry-mini-date {
+    margin: 0;
+    font-size: 12px;
+  }
+
+  .entry-mini-title {
+    margin: 10px 0 0;
+    font: 600 22px/1.2 var(--serif);
+  }
+
+  .entry-mini-line {
+    margin-top: 12px;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+
+  .fast--sm {
+    margin-top: 14px;
+    font-size: 24px;
+  }
+
+  @media (max-width: 720px) {
+    .entry {
+      margin-top: 64px;
+    }
+
+    .entry--aside {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+
+    .entry-aside {
+      padding-top: 0;
+    }
+  }
+</style>

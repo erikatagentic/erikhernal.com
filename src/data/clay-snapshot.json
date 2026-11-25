@@ -1,0 +1,104 @@
+{
+  "snapshot_at": "2026-09-04T13:38:33Z",
+  "since": "2026-07-20",
+  "workspace": "354441",
+  "tables": {
+    "total": 428,
+    "since": 14,
+    "named": [
+      {
+        "id": "t_0tit95hMvkwi2wRdkt9",
+        "name": "AlphaForge Foundations - (FETE)",
+        "createdAt": "2026-07-27"
+      },
+      {
+        "id": "t_0tjrebr4yH95eo3Jcvb",
+        "name": "Champion Job Signal",
+        "createdAt": "2026-08-14"
+      },
+      {
+        "id": "t_0tjvd34HiM5oyWPDitj",
+        "name": "suppression-master-seed",
+        "createdAt": "2026-08-16"
+      },
+      {
+        "id": "t_0tjvdcgcFUzWpdkihA3",
+        "name": "incoming-20",
+        "createdAt": "2026-08-16"
+      },
+      {
+        "id": "t_0tjvgx6J85g6WYactKB",
+        "name": "Job change Events from Job Signal table",
+        "createdAt": "2026-08-16"
+      },
+      {
+        "id": "t_0tjvjdlutb7hXbRNrA8",
+        "name": "Job change Events from AlphaForge Foundations - (FETE) (16 August 2026)",
+        "createdAt": "2026-08-16"
+      },
+      {
+        "id": "t_0tk1devGZqY5uiukw9t",
+        "name": "watchlist-30",
+        "createdAt": "2026-08-19"
+      },
+      {
+        "id": "t_0tk1do3326XQiFiqrDK",
+        "name": "Job posting Events from watchlist-30 (19 August 2026)",
+        "createdAt": "2026-08-19"
+      },
+      {
+        "id": "t_0tk1dyw47V4bzq5zWqo",
+        "name": "News & fundraising Events from watchlist-30 (19 August 2026)",
+        "createdAt": "2026-08-19"
+      },
+      {
+        "id": "t_0tk3aauRFep7nS7HggK",
+        "name": "Headcount Run History",
+        "createdAt": "2026-08-20"
+      },
+      {
+        "id": "t_0tk3cgkDsoKmBNAKKmX",
+        "name": "Headcount Change Signals",
+        "createdAt": "2026-08-20"
+      },
+      {
+        "id": "t_0tk8fcd8cmy38KZFvGu",
+        "name": "Copy of Custom Table",
+        "createdAt": "2026-08-23"
+      },
+      {
+        "id": "t_0tk8gy1RRYpztuKhFhv",
+        "name": "Guesser Proof 36",
+        "createdAt": "2026-08-23"
+      },
+      {
+        "id": "t_0tka75c4rqHbqsuRj2h",
+        "name": "clay-import-50",
+        "createdAt": "2026-08-24"
+      }
+    ]
+  },
+  "audiences": {
+    "total": 14,
+    "alphaforge": 14,
+    "company_records_total": 15132,
+    "records": {
+      "AlphaForge recut - Unmeasured": 17,
+      "AlphaForge recut - No channel of their own": 359,
+      "AlphaForge recut - Transacting but silent": 255,
+      "AlphaForge recut - Someone else owns their diners": 1049,
+      "AlphaForge recut - Paying, not using it": 652,
+      "AlphaForge P9 - Slice 18 (drafted, not sent)": 39,
+      "AlphaForge P8 - S3 POS-adjacent": 982,
+      "AlphaForge P8 - S2 Renting": 360,
+      "AlphaForge P8 - S1 Displacement": 990,
+      "AlphaForge P7: Owner.com TAM (qualified)": 0,
+      "S1 HOT: hiring GTM/sales roles now (sync to CRM)": 18,
+      "S3 Outbound & lead-gen agencies (10-500, sales>=2)": 1194,
+      "S2 Mid-market sales orgs (200-2000, sales>=10)": 1504,
+      "S1 Scaling software teams (50-500, sales>=3)": 4047
+    }
+  },
+  "credits_balance": 38208.3,
+  "method": "clay CLI, read-only: tables list --limit 100 (paged on cursor), audiences list --entity-type companies, audiences records search-count per audience, credits, whoami"
+}
