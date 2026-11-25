@@ -9,14 +9,18 @@ interface Props {
   struck: { was: string; now: string; label: string };
   one_line: string;
   fast: string;
-  variant?: 'lead' | 'mini';
+  variant?: 'lead' | 'mini' | 'next';
 }
 
 const { slug, page, date, title, struck, one_line, fast, variant = 'lead' } = Astro.props;
-const fmt = (d: Date, opts: Intl.DateTimeFormatOptions) =>
-  d.toLocaleDateString('en-US', { timeZone: 'UTC', ...opts });
-const longDate = fmt(date, { month: 'short', day: 'numeric', year: 'numeric' });
-const shortDate = fmt(date, { month: 'short', day: 'numeric' });
+const longDate = date.toLocaleDateString('en-US', {
+  timeZone: 'UTC',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+const isoDate = date.toISOString().slice(0, 10);
+const entryNo = String(page).padStart(2, '0');
 const href = `/work/${slug}/`;
 const hasAside = Astro.slots.has('aside');
 ---
@@ -24,10 +28,11 @@ const hasAside = Astro.slots.has('aside');
 {
   variant === 'lead' ? (
     <article class:list={['entry', { 'entry--aside': hasAside }]} data-entry>
-      <div class="date">
-        <time datetime={date.toISOString().slice(0, 10)}>{longDate}</time>
+      <p class="date">
+        <span class="entry-no">Entry {entryNo}</span>
+        <time datetime={isoDate}>{longDate}</time>
         <span class="pg">p. {page}</span>
-      </div>
+      </p>
       <div class="entry-main">
         <h2 class="entry-title">
           <a href={href} data-slug={slug}>{title}</a>
@@ -44,16 +49,18 @@ const hasAside = Astro.slots.has('aside');
       )}
     </article>
   ) : (
-    <article class="entry-mini" data-entry>
-      <p class="entry-mini-date label">
-        <time datetime={date.toISOString().slice(0, 10)}>{shortDate}</time> · p. {page}
+    <article class:list={['entry-mini', { 'entry-next': variant === 'next' }]} data-entry>
+      <p class="entry-mini-label">
+        <span class="entry-no">Entry {entryNo}</span>
+        <time datetime={isoDate}>{longDate}</time>
+        <span class="pg">p. {page}</span>
       </p>
       <h2 class="entry-mini-title">
         <a href={href} data-slug={slug}>{title}</a>
       </h2>
       <Struck was={struck.was} now={struck.now} label={struck.label} size="sm" />
-      <p class="entry-mini-line">{one_line}</p>
-      <p class="fast fast--sm">fast version: {fast}</p>
+      {variant === 'mini' && <p class="entry-mini-line">{one_line}</p>}
+      {variant === 'mini' && <p class="fast fast--sm">fast version: {fast}</p>}
     </article>
   )
 }
@@ -72,12 +79,18 @@ const hasAside = Astro.slots.has('aside');
     align-items: start;
   }
 
+  .entry .date {
+    margin: 0;
+  }
+
   .entry-main {
     min-width: 0;
   }
 
   .entry-title {
     max-width: 22ch;
+    font-weight: 420;
+    letter-spacing: -0.02em;
   }
 
   .entry-title a,
@@ -88,7 +101,7 @@ const hasAside = Astro.slots.has('aside');
   .entry-title a:hover,
   .entry-mini-title a:hover {
     text-decoration: underline;
-    text-decoration-color: var(--red);
+    text-decoration-color: var(--ink-soft);
   }
 
   .entry-line {
@@ -104,14 +117,32 @@ const hasAside = Astro.slots.has('aside');
     min-width: 0;
   }
 
-  .entry-mini-date {
+  .entry-mini-label {
     margin: 0;
-    font-size: 12px;
+    font: 500 12px/1.4 var(--narrow);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .entry-mini-label .entry-no {
+    display: block;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .entry-mini-label .pg {
+    margin-left: 8px;
+    font: 400 22px/1 var(--pen);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--red);
   }
 
   .entry-mini-title {
     margin: 10px 0 0;
-    font: 600 22px/1.2 var(--serif);
+    font: 420 23px/1.2 var(--serif);
+    letter-spacing: -0.02em;
   }
 
   .entry-mini-line {
@@ -119,6 +150,11 @@ const hasAside = Astro.slots.has('aside');
     font-size: 16px;
     line-height: 1.5;
     color: var(--ink-soft);
+  }
+
+  .entry-next .entry-mini-title {
+    max-width: 30ch;
+    font-size: 28px;
   }
 
   .fast--sm {
@@ -138,6 +174,10 @@ const hasAside = Astro.slots.has('aside');
 
     .entry-aside {
       padding-top: 0;
+    }
+
+    .entry-next .entry-mini-title {
+      font-size: 24px;
     }
   }
 </style>

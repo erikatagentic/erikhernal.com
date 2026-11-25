@@ -29,6 +29,11 @@ const { title, tilt = 'right', class: className, as: Tag = 'div' } = Astro.props
     color: var(--ink);
   }
 
+  /* the top tape rises about 22px above the slip, so clear the line above it */
+  :global(p) + .slip {
+    margin-top: 40px;
+  }
+
   .slip--right {
     transform: rotate(1.2deg);
   }
