@@ -1,6 +1,36 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scanText, shouldScan, pdfText } from './check-private.mjs';
+import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { scanText, shouldScan, pdfText, pdfInfo, pdfLinks, pdfScanText } from './check-private.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const require_latin1 = (file) => readFileSync(file, 'latin1');
+
+// A one-page PDF with no text, plus an optional link annotation.
+function writePdf(name, annot = '') {
+  const objs = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200]${annot ? ' /Annots [4 0 R]' : ''} >>`,
+  ];
+  if (annot) objs.push(`<< /Type /Annot /Subtype /Link /Rect [0 0 50 50] /A << /S /URI /URI (${annot}) >> >>`);
+  let out = '%PDF-1.4\n';
+  const offsets = [];
+  objs.forEach((o, i) => {
+    offsets.push(out.length);
+    out += `${i + 1} 0 obj\n${o}\nendobj\n`;
+  });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  for (const off of offsets) out += `${String(off).padStart(10, '0')} 00000 n \n`;
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  const file = join(mkdtempSync(join(tmpdir(), 'check-private-')), name);
+  writeFileSync(file, out, 'latin1');
+  return file;
+}
 
 const rules = (hits) => hits.map((h) => h.rule);
 const one = (text, rule) => assert.deepEqual(rules(scanText(text)), [rule], text);
@@ -51,6 +81,13 @@ test('fails on a URL containing webhook or /hook/', () => {
   one('POST https://example.net/api/hook/abc', 'hook URL');
 });
 
+test('fails on Make and Zapier hook hosts and any /hooks/ path', () => {
+  one('send to hook.us1.make.com/abc123', 'Make hook');
+  one('send to hook.eu1.make.com/abc123', 'Make hook');
+  assert.ok(rules(scanText('POST https://hooks.zapier.com/hooks/catch/1/x/')).includes('Zapier hook'));
+  one('POST https://example.net/api/hooks/abc', 'hook URL');
+});
+
 test('the word webhook in prose is not a URL and passes', () => {
   assert.deepEqual(scanText('A workflow wrote every update through one webhook.'), []);
 });
@@ -80,6 +117,36 @@ test('fails on a name ending in _KEY, _TOKEN or _SECRET', () => {
   one('process.env.SOME_API_KEY', 'key name');
   one('set SLACK_BOT_TOKEN first', 'key name');
   one('CLIENT_SECRET is missing', 'key name');
+});
+
+test('fails on Slack, GitHub and AWS token shapes', () => {
+  one('token xoxb-12345-abcdefghijkl', 'Slack token');
+  one('use ghp_abcdefghijklmnopqrstuvwx12', 'GitHub token');
+  one('use gho_abcdefghijklmnopqrstuvwx12', 'GitHub token');
+  one('use github_pat_11ABCDEFG0abcdefghijkl_mnop', 'GitHub token');
+  one('id AKIAABCDEFGHIJKLMNOP here', 'AWS key id');
+});
+
+test('fails on a key name assigned a credential-looking value, any case', () => {
+  one('api_key=abc12345xyz', 'key assignment');
+  one('apikey: "Zx81kq0pLm"', 'key assignment');
+  one('Secret = s3cr3tvalue99', 'key assignment');
+  one('token: abcdefghijklmnopqrstuvwxyz', 'key assignment');
+});
+
+test('the words token and secret in prose pass', () => {
+  for (const ok of [
+    'A token is just a value the server hands back.',
+    'The secret: consistency beats volume.',
+    'No secret = no problem, the key never touches this page.',
+    'token = 5 tries',
+  ]) {
+    assert.deepEqual(scanText(ok), [], ok);
+  }
+});
+
+test('fails on a tel: link', () => {
+  assert.ok(rules(scanText('tel:+15558675309')).includes('tel link'));
 });
 
 test('fails on private IP ranges', () => {
@@ -120,4 +187,40 @@ test('scope skips the lockfile, images, fonts and the check itself, but not PDFs
 
 test('an unreadable PDF fails closed with a clear message', () => {
   assert.throws(() => pdfText('/nonexistent/file.pdf'), /Failing closed/);
+});
+
+test('a PDF with no readable text fails closed', () => {
+  const file = writePdf('blank.pdf');
+  assert.throws(() => pdfText(file), /Can't read text from .*blank\.pdf/);
+});
+
+test('link targets and tel/mailto strings in raw PDF bytes are scanned', () => {
+  const raw = '1 0 obj << /A << /S /URI /URI (tel:+1 555 867 5309) >> >> /URI <6d61696c746f3a6a616e65406578616d706c652e6f7267> (mailto:erik@erikhernal.com)';
+  const links = pdfLinks(Buffer.from(raw, 'latin1'));
+  for (const want of ['tel:+1 555 867 5309', 'mailto:jane@example.org', 'mailto:erik@erikhernal.com']) {
+    assert.ok(links.includes(want), `${want} in ${JSON.stringify(links)}`);
+  }
+  const hits = rules(scanText(links.join('\n')));
+  assert.ok(hits.includes('tel link') && hits.includes('phone number') && hits.includes('email address'), hits.join(','));
+});
+
+test('a PDF link annotation is caught even when the page has no visible text for it', () => {
+  const file = writePdf('linked.pdf', 'mailto:someone@example.org');
+  assert.deepEqual(pdfLinks(Buffer.from(require_latin1(file), 'latin1')), ['mailto:someone@example.org']);
+});
+
+test('pdfinfo metadata is scanned, and a missing pdfinfo fails closed', () => {
+  const resume = join(ROOT, 'public/erik-hernal-resume.pdf');
+  assert.match(pdfInfo(resume), /Pages:/);
+  const saved = process.env.PATH;
+  process.env.PATH = '';
+  try {
+    assert.throws(() => pdfInfo(resume), /pdfinfo is not installed.*Failing closed/);
+  } finally {
+    process.env.PATH = saved;
+  }
+});
+
+test('the current resume passes: text, links and metadata', () => {
+  assert.deepEqual(scanText(pdfScanText(join(ROOT, 'public/erik-hernal-resume.pdf'))), []);
 });

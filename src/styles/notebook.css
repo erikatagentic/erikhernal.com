@@ -215,8 +215,18 @@ nav.index a:hover {
   text-underline-offset: 4px;
 }
 
+/* keeps a title's last word, the tick and the page ref on one line */
+.keep {
+  white-space: nowrap;
+}
+
+a.is-visited:has(.keep-tick)::after {
+  content: none;
+}
+
 /* pencil tick on visited entries, drawn as a small graphite stroke */
-a.is-visited::after {
+a.is-visited::after,
+a.is-visited .keep-tick::before {
   content: '';
   display: inline-block;
   width: 0.78em;

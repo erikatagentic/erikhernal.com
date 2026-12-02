@@ -18,6 +18,9 @@ const longDate = formatDate(date);
 const isoDate = isoDay(date);
 const href = `/work/${slug}/`;
 const hasAside = Astro.slots.has('aside');
+const cut = title.lastIndexOf(' ');
+const titleHead = cut < 0 ? '' : title.slice(0, cut + 1);
+const titleLast = cut < 0 ? title : title.slice(cut + 1);
 ---
 
 {
@@ -70,9 +73,10 @@ const hasAside = Astro.slots.has('aside');
       <h2 class="entry-mini-title">
         <span class="next-lead">Next:</span>{' '}
         <a href={href} data-slug={slug}>
-          {title}
-        </a>{' '}
-        <span class="pg">p. {page}</span>
+          {titleHead}<span class="keep"
+            >{titleLast}<span class="keep-tick"></span><span class="pg">p. {page}</span></span
+          >
+        </a>
       </h2>
       <Struck was={struck.was} now={struck.now} label={struck.label} size="sm" />
     </article>
@@ -169,7 +173,6 @@ const hasAside = Astro.slots.has('aside');
 
   .entry-next .entry-mini-title .pg {
     font-size: 26px;
-    white-space: nowrap;
   }
 
   .next-lead {

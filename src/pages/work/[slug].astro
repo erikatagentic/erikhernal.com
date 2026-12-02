@@ -51,6 +51,17 @@ const encodeSubject = (s: string) =>
 const replyHref = `mailto:erik@erikhernal.com?subject=${encodeSubject('Re: ' + data.title)}`;
 const lineCount = (a: Artifact) =>
   a.shown === a.total ? `${a.total} lines, the whole file` : `${a.shown} of ${a.total} lines`;
+
+// Long excerpts show their first lines; a native toggle opens the rest.
+const EXCERPT_LINES = 12;
+const showAllLabel = (a: Artifact) =>
+  a.shown === a.total ? `Show all ${a.total} lines` : `Show all ${a.shown} excerpted lines`;
+
+// Splits a title so its last word can stay on one line with the page ref.
+const splitLast = (title: string) => {
+  const at = title.lastIndexOf(' ');
+  return at < 0 ? ['', title] : [title.slice(0, at + 1), title.slice(at + 1)];
+};
 ---
 
 <Notebook title={`${data.title} | Erik Hernal`} description={data.one_line} page={data.page}>
@@ -72,10 +83,7 @@ const lineCount = (a: Artifact) =>
       }
       <p class="lede">{data.one_line}</p>
       <div class="case-figure">
-        <p class="date" aria-hidden="true">
-          {dateText}
-          <span class="pg">p. {data.page}</span>
-        </p>
+        <p class="date" aria-hidden="true"><span class="pg">p. {data.page}</span></p>
         <Struck was={data.struck.was} now={data.struck.now} label={data.struck.label} />
       </div>
       <p class="fast">fast version: {data.fast}</p>
@@ -101,7 +109,16 @@ const lineCount = (a: Artifact) =>
                 {art && (
                   <div class="taped-art">
                     <p class="taped-art-title">{art.title}</p>
-                    <pre class="taped-lines">{art.lines.join('\n')}</pre>
+                    <pre class="taped-lines">{art.lines.slice(0, EXCERPT_LINES).join('\n')}</pre>
+                    {art.lines.length > EXCERPT_LINES && (
+                      <details class="taped-more">
+                        <summary>
+                          <span class="more-closed">{showAllLabel(art)}</span>
+                          <span class="more-open">Show fewer lines</span>
+                        </summary>
+                        <pre class="taped-lines taped-lines--rest">{art.lines.slice(EXCERPT_LINES).join('\n')}</pre>
+                      </details>
+                    )}
                     <p class="taped-art-note">
                       {lineCount(art)}. {art.note}
                     </p>
@@ -162,9 +179,12 @@ const lineCount = (a: Artifact) =>
             <p class="pager-prev">
               <span class="pager-lead">Previous:</span>{' '}
               <a href={`/work/${prev.data.slug}/`} data-slug={prev.data.slug}>
-                {prev.data.title}
-              </a>{' '}
-              <span class="pg">p. {prev.data.page}</span>
+                {splitLast(prev.data.title)[0]}<span class="keep"
+                  >{splitLast(prev.data.title)[1]}<span class="keep-tick"></span><span class="pg"
+                    >p. {prev.data.page}</span
+                  ></span
+                >
+              </a>
             </p>
           )
         }
@@ -233,8 +253,12 @@ const lineCount = (a: Artifact) =>
   }
 
   .case-figure .date {
-    top: 10px;
+    top: 2px;
     margin: 0;
+  }
+
+  .case-figure .date .pg {
+    margin-top: 0;
   }
 
   .case-figure .struck {
@@ -375,6 +399,51 @@ const lineCount = (a: Artifact) =>
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     tab-size: 2;
+  }
+
+  .taped-more {
+    margin: 0;
+  }
+
+  .taped-more summary {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 2px 0;
+    font: 400 22px/1.1 var(--pen);
+    color: var(--red);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .taped-more summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .taped-more summary::before {
+    content: '+ ';
+  }
+
+  .taped-more[open] summary::before {
+    content: '- ';
+  }
+
+  .taped-more summary:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--red);
+  }
+
+  .more-open,
+  .taped-more[open] .more-closed {
+    display: none;
+  }
+
+  .taped-more[open] .more-open {
+    display: inline;
+  }
+
+  .taped-lines--rest {
+    margin-top: 0;
+    padding-top: 0;
   }
 
   .taped-art-note {

@@ -33,6 +33,17 @@ for (const row of testimonials.rows) {
 
 // Each quote slip sits a little differently, fixed by its position so the
 // page renders the same every time.
+// Quotes sit in two staggered columns; with an odd count the last one is
+// centred under both so neither column ends with a slip beside empty paper.
+const quoteRows = testimonials.rows.map((row, i) => ({ row, i }));
+const quoteTail = quoteRows.length % 2 === 1 ? quoteRows[quoteRows.length - 1] : undefined;
+const quotePairs = quoteTail ? quoteRows.slice(0, -1) : quoteRows;
+const quoteGroups = [
+  { cls: 'quotes-col', items: quotePairs.filter((_, k) => k % 2 === 0) },
+  { cls: 'quotes-col quotes-col--late', items: quotePairs.filter((_, k) => k % 2 === 1) },
+  ...(quoteTail ? [{ cls: 'quotes-tail', items: [quoteTail] }] : []),
+];
+
 const slipLooks = [
   { angle: -1.1, tapes: { left: -14, leftTurn: -12, right: 26, rightTurn: 6 } },
   { angle: 0.8, tapes: { left: 30, leftTurn: -4, right: -16, rightTurn: 14 } },
@@ -163,29 +174,33 @@ const byline = (row: { name: string; title: string; company: string }) =>
       Clients of Lumos, the agency I co-own, on video. Each quote is word for word, with the minute
       it's said.
     </p>
-    <ul class="quotes">
+    <div class="quotes">
       {
-        testimonials.rows.map((row, i) => (
-          <Slip
-            as="li"
-            tilt="custom"
-            angle={slipLooks[i % slipLooks.length].angle}
-            tapes={slipLooks[i % slipLooks.length].tapes}
-            class="quote"
-          >
-            <blockquote>
-              <p>{row.quote}</p>
-            </blockquote>
-            <p class="quote-who">{byline(row)}</p>
-            <p class="quote-watch">
-              <a href={`https://www.youtube.com/watch?v=${row.video}&t=${toSeconds(row.at)}s`}>
-                Watch at {row.at}
-              </a>
-            </p>
-          </Slip>
+        quoteGroups.map((group) => (
+          <ul class={group.cls}>
+            {group.items.map(({ row, i }) => (
+              <Slip
+                as="li"
+                tilt="custom"
+                angle={slipLooks[i % slipLooks.length].angle}
+                tapes={slipLooks[i % slipLooks.length].tapes}
+                class="quote"
+              >
+                <blockquote>
+                  <p>{row.quote}</p>
+                </blockquote>
+                <p class="quote-who">{byline(row)}</p>
+                <p class="quote-watch">
+                  <a href={`https://www.youtube.com/watch?v=${row.video}&t=${toSeconds(row.at)}s`}>
+                    Watch at {row.at}
+                  </a>
+                </p>
+              </Slip>
+            ))}
+          </ul>
         ))
       }
-    </ul>
+    </div>
   </section>
 
   <section id="contact" class="sheet-section home-contact" aria-labelledby="contact-h">
@@ -249,22 +264,39 @@ const byline = (row: { name: string; title: string; company: string }) =>
     font-size: 26px;
   }
 
-  /* two staggered columns: each slip sizes to its quote, so no row of equal cards */
+  /* two staggered columns, the second starting two grid rows lower, and an odd
+     last slip centred under both: each slip sizes to its own quote */
   .quotes {
-    columns: 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 48px;
+    align-items: start;
     margin: 16px 0 0;
-    padding: 24px 0 0;
+    padding-top: 24px;
+  }
+
+  .quotes-col,
+  .quotes-tail {
+    display: grid;
+    gap: 48px;
+    margin: 0;
+    padding: 0;
     list-style: none;
   }
 
-  /* inline-block keeps each slip, tape and all, whole inside one column */
+  .quotes-col--late {
+    margin-top: 48px;
+  }
+
+  .quotes-tail {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: min(100%, 576px);
+    margin-top: 48px;
+  }
+
   .quotes .quote.slip {
-    display: inline-block;
-    width: 100%;
-    vertical-align: top;
-    break-inside: avoid;
-    margin: 0 0 48px;
+    margin: 0;
   }
 
   .quote blockquote {
@@ -340,7 +372,18 @@ const byline = (row: { name: string; title: string; company: string }) =>
     }
 
     .quotes {
-      columns: 1;
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 16px;
+    }
+
+    .quotes-col--late,
+    .quotes-tail {
+      margin-top: 40px;
+    }
+
+    .quotes-col,
+    .quotes-tail {
+      gap: 40px;
     }
 
     .signed {
